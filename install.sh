@@ -87,6 +87,12 @@ SWAPFILE=/mnt/.install-swap
 btrfs filesystem mkswapfile --size 16g "$SWAPFILE"
 swapon "$SWAPFILE"
 
+cleanup_install_scratch() {
+  swapoff "$SWAPFILE" 2>/dev/null || true
+  rm -rf "$SWAPFILE" /mnt/var/tmp/install-tmp /mnt/var/tmp/install-cache
+}
+trap cleanup_install_scratch EXIT
+
 mkdir -p /mnt/var/tmp/install-tmp /mnt/var/tmp/install-cache
 export TMPDIR=/mnt/var/tmp/install-tmp
 export XDG_CACHE_HOME=/mnt/var/tmp/install-cache
@@ -121,9 +127,7 @@ echo "$USER_NAME:$PW1" | nixos-enter --root /mnt -c chpasswd
 # /etc/nixos is meant to be owned by the user (uid 1000, group users)
 chown -R 1000:100 /mnt/etc/nixos
 
-# Clean up the temporary install swap and scratch dirs
-swapoff "$SWAPFILE" 2>/dev/null || true
-rm -rf "$SWAPFILE" /mnt/var/tmp/install-tmp /mnt/var/tmp/install-cache
+# The EXIT trap removes the temporary swap and scratch dirs on success or failure.
 
 echo
 echo "Done. Remove the USB and run: reboot"
